@@ -1,0 +1,10 @@
+{
+  "name": "group22-omo",
+  "version": "1.0.0",
+  "description": "計算機概論第二十二組 OMO",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/*.test.cjs",
+    "build": "node scripts/build.cjs"
+  }
+}
