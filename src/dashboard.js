@@ -1,7 +1,7 @@
 function home(){return head('行銷資源分配','整合 1,000 位會員的網購與門市紀錄，試算不同客群的行銷預算。','<button class="btn" onclick="edit(0)">'+ic('sliders')+'調整假設</button>'+exportBtn)+`<div class="stack"><div class="grid"><section class="panel"><div class="pair"><h2>每月行銷預算</h2><button class="plain" onclick="budget=100000;update()">${ic('reset')}還原</button></div>
 <div class="money"><span>NT$</span> <b id="amount"></b></div><input aria-label="每月行銷預算" class="range" id="slider" type="range" min="10000" max="200000" step="1000" oninput="budget=+this.value;update()"><div class="pair tiny mut"><span>1 萬</span><span>20 萬</span></div><hr><h2>分配策略</h2><div class="options">${plans.map((x,i)=>'<button id="p'+i+'" class="choice" onclick="plan='+i+';update()">'+ic(x[2])+'<span>'+x[0]+'<small>'+x[1]+'</small></span><i></i></button>').join('')}</div></section>
 <section class="panel result"><div class="pair"><h2>客群預算占比</h2><button class="link" onclick="go(2)">比較三種方案</button></div><div id="chart" class="chart"></div><div id="stats" class="stats" aria-live="polite"></div></section></div>
-<section class="panel tablecard"><div class="cap pair"><h2>分群行銷計畫</h2><button class="link" onclick="go(1)">查看會員明細</button></div><div class="scroll" id="alloc"></div></section></div>`}
+<section class="panel tablecard"><div class="cap pair"><h2>分群行銷計畫</h2><button class="link" onclick="go(1)">查看會員明細</button></div><div class="scroll" id="alloc"></div></section>${loyaltyBreakdown()}</div>`}
 
 function update(){
 let r=allocate(plan);$('amount').textContent=fmt(budget);$('slider').value=budget;$('slider').style.background='linear-gradient(to right,#2456ee '+(budget-10000)/1900+'%,#e7ebf3 0)';plans.forEach((_,i)=>{$('p'+i).classList.toggle('active',i===plan);$('p'+i).setAttribute('aria-pressed',plan===i)});

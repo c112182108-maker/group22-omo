@@ -19,4 +19,4 @@
 
 ## Render 驗收站
 
-原有 group22-omo 服務追蹤 main。此分支的 render.yaml 將驗收站設在 group22-omo 專案的 review 環境，只發佈 dist。驗收站使用手動部署，更新時先確認來源分支與提交。若刪除開發分支，需先調整驗收站和 Blueprint 的追蹤分支。靜態站沒有固定運算費，建置分鐘與對外流量共用工作區額度，請在 Render Billing 查看用量。
+原有 group22-omo 服務追蹤 main。目前的 [驗收站](https://group22-omo-review.onrender.com/) 在獨立 Hobby 工作區直接建立，追蹤 codex/omo-review，只發佈 dist。render.yaml 為另建環境的範本，不需重複套用。驗收站使用手動部署，更新時先確認來源分支與提交。若刪除開發分支，需先調整驗收站的追蹤分支。靜態站沒有固定運算費，建置分鐘與對外流量共用工作區額度，請在 Render Billing 查看用量。

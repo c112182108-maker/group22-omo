@@ -75,7 +75,7 @@ const assert=require('node:assert/strict');
       assert.deepEqual(bad,[],String(width));
     }
     assert.deepEqual(errors,[]);
-    console.log('PASS: slider, paging, search, clear, purchase, suggestion, CSV totals, restore, zero net, reset, 9 widths × 4 tabs');
+    console.log('PASS: slider, paging, search, clear, purchase, suggestion, CSV totals, restore, zero net, reset, 9 widths × 5 tabs');
   } finally {
     await browser.close();
   }
