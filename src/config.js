@@ -5,5 +5,5 @@ const g=[
 {n:'近期購買客',c:'#ffab40',rule:'近 30 天內曾購買',act:'提供保養與配件優惠',why:'停止同款促銷，改推互補商品',lift:13,profit:1050},
 {n:'一般瀏覽客',c:'#eb6688',rule:'其餘會員',act:'推送運動選品指南',why:'先了解偏好，降低打擾',lift:7,profit:1550}];
 const plans=[['收益優先','優先分配給預估新增毛利較高的客群','trend'],['均衡覆蓋','各群先觸及相同比例，再追求收益','people'],['平均分配','各群平分預算，額滿後再分配','equal']];
-const titles=['預算分配','顧客分群','方案比較','流程與原理'];
+const titles=['預算分配','顧客分群','方案比較','流程與原理','會員中心'];
 let budget=100000,plan=0,tab=0,filter=-1,query='',page=0,members=[],base=[],timer;
