@@ -1,20 +1,102 @@
-function viewGroup(i){tab=1;filter=i;page=0;query='';render();window.scrollTo(0,0)}
+const pageSize = 10;
 
-function customers(){let cap=counts(),m=members[0],last=m.wallet.history.at(-1),b=last?.quick;
-return head('顧客分群','同一會員編號串起兩個通路。點選客群篩選明細，點會員編號開啟會員卡。','<button class="btn primary" onclick="go(0)">查看預算分配</button>')+`<div class="stack"><section class="call pair"><div><h3>跨通路示範　M0001 ・ ${g[group(m)].n}</h3><p>${b?'已在門市買了跑鞋，實付 NT$3,000，獲得 '+last.earned+' 點。停止試穿邀請，改推保養與配件。':m.days===0?'今天已有交易，請到會員中心檢視點數或復原最近操作。':'線上看了 8 次跑鞋，已加入購物車。登錄 NT$3,000 的門市購買，觀察等級與分群變化。'}</p></div><div class="row flex"><button class="btn" onclick="openWallet(0)">查看會員卡</button>${m.days===0&&!b?'':`<button class="btn primary" onclick="purchase()">${b?'復原門市交易':'登錄門市購買'}</button>`}</div></section>
-<div class="groups">${g.map((z,i)=>'<button class="panel group '+(filter===i?'selected':'')+'" style="--c:'+z.c+'" onclick="viewGroup('+(filter===i?-1:i)+')"><span>'+z.n+'</span><b>'+cap[i]+' 人</b><small>'+z.rule+'</small></button>').join('')}</div>
-<section class="panel tablecard"><div class="pair cap"><h2>會員明細</h2><div class="row flex"><select aria-label="選擇客群" onchange="viewGroup(+this.value)"><option value="-1">全部客群</option>${g.map((z,i)=>'<option value="'+i+'" '+(filter===i?'selected':'')+'>'+z.n+'</option>').join('')}</select><input type="search" class="field" id="search" placeholder="搜尋會員編號" aria-label="搜尋會員編號" oninput="query=this.value.trim().toLowerCase();page=0;renderMemberList()"></div></div><div class="scroll" id="records"></div><div class="pair cap" id="pager"></div></section></div>`}
+function customers() {
+  const cap = counts();
+  const options = g.map((z, i) => `<option value="${i}" ${filter === i ? 'selected' : ''}>${z.n}</option>`).join('');
 
-function purchase(){
-  const m=members[0];
-  if(m.wallet.history.at(-1)?.quick) undoLoyalty(m);
-  else placeOrder(m,{channel:'store',amount:3000,points:0,couponId:'',quick:true});
-  walletIndex=0;
-  viewGroup(-1);
-  toast('M0001 已轉入'+g[group(m)].n+' ・ '+tiers[tierIndex(m)].name);
+  return `
+    ${heading('顧客分群')}
+    ${demo()}
+    <section>
+      <div class="strip" aria-hidden="true">${g.map((z, i) =>
+        `<i style="background:${z.c};flex-grow:${cap[i]}"></i>`).join('')}</div>
+      <div class="groups">${g.map((z, i) => `
+        <button title="${z.rule}" aria-pressed="${filter === i}" ${on('click', 'viewGroup', filter === i ? -1 : i)}>
+          <span>${dot(i)}${z.n}</span><b>${cap[i]}</b>
+        </button>`).join('')}</div>
+      ${note(g.map(z => `<p><b>${z.n}</b>　${z.rule}</p>`).join(''), '分群條件')}
+    </section>
+    ${section('會員明細', '<div id="records"></div><div class="pager" id="pager"></div>', `
+      <div class="row">
+        <select id="groupFilter" aria-label="選擇客群" ${on('change', 'viewGroup')}><option value="-1">全部客群</option>${options}</select>
+        <input type="search" id="search" placeholder="搜尋會員編號" value="${query.toUpperCase()}" aria-label="搜尋會員編號" ${on('input', 'search')}>
+      </div>`)}`;
 }
 
-function renderMemberList(){
-let m=members.filter(x=>(filter===-1||group(x)===filter)&&x.id.toLowerCase().includes(query)),limit=10;
-$('records').innerHTML=m.length?table(['會員編號','分群結果','會員等級','可用點數','線上瀏覽','購物車','網購訂單','門市訂單','距上次購買','建議行動'],m.slice(page*limit,(page+1)*limit).map(x=>['<button class="link" onclick="openWallet('+(Number(x.id.slice(1))-1)+')">'+x.id+'</button>',tag(group(x)),tiers[tierIndex(x)].name,fmt(x.wallet.points),x.views+' 次',x.cart?'有':'無',x.web,x.store,x.days===null?'未購買':x.days===0?'今天':x.days+' 天',g[group(x)].act]),[3,4,6,7]):'<div class="cap mut">找不到符合條件的會員，請調整篩選條件。</div>';
-$('pager').innerHTML='<small>共 '+fmt(m.length)+' 人</small><div class="row"><button class="btn" onclick="page--;renderMemberList()" '+(page===0?'disabled':'')+'>上一頁</button><small>'+(page+1)+' / '+Math.max(1,Math.ceil(m.length/limit))+'</small><button class="btn" onclick="page++;renderMemberList()" '+((page+1)*limit>=m.length?'disabled':'')+'>下一頁</button></div>'}
+// M0001 的可復原示範。在會員中心另有操作時，改由會員中心復原。
+function demo() {
+  const m = members[0], quick = m.wallet.history.at(-1)?.quick;
+  const button = quick || m.days !== 0
+    ? `<button class="btn primary" ${on('click', 'purchase')}>${quick ? '復原門市交易' : '登錄門市購買'}</button>` : '';
+  return `
+    <section class="demo">
+      <dl>
+        <div><dt>示範會員</dt><dd><button class="link" ${on('click', 'openWallet', 0)}>M0001</button></dd></div>
+        <div><dt>線上</dt><dd>瀏覽 ${m.views} 次${m.cart ? '，已加購物車' : ''}</dd></div>
+        <div><dt>門市</dt><dd>${m.store ? m.store + ' 筆交易' : '尚無交易'}</dd></div>
+        <div><dt>等級</dt><dd>${tiers[tierIndex(m)].name}</dd></div>
+        <div><dt>分群</dt><dd>${tag(group(m))}</dd></div>
+        <div><dt>建議行動</dt><dd>${advice(m)}</dd></div>
+      </dl>
+      ${button}
+    </section>`;
+}
+
+const sinceLast = m => m.days === null ? '未購買' : m.days === 0 ? '今天' : m.days + ' 天';
+
+function listMembers() {
+  const found = members.filter(m =>
+    (filter === -1 || group(m) === filter) && m.id.toLowerCase().includes(query));
+  const pages = Math.max(1, Math.ceil(found.length / pageSize));
+  page = Math.min(page, pages - 1);
+
+  $('records').innerHTML = found.length ? table(
+    ['會員編號', '分群結果', '會員等級', '可用點數', '線上瀏覽', '購物車', '網購／門市訂單', '距上次購買', '建議行動'],
+    found.slice(page * pageSize, (page + 1) * pageSize).map(m => [
+      `<button class="link" aria-label="查看會員 ${m.id}" ${on('click', 'openWallet', members.indexOf(m))}>${m.id}</button>`,
+      tag(group(m)), tiers[tierIndex(m)].name, fmt(m.wallet.points), m.views + ' 次', m.cart ? '有' : '無',
+      m.web + ' ／ ' + m.store, sinceLast(m), advice(m)
+    ]), [3, 4, 6])
+    : '<p class="empty">找不到符合條件的會員</p>';
+
+  $('pager').innerHTML = `
+    <span>共 ${fmt(found.length)} 人</span>
+    <div class="row">
+      <button class="btn" ${on('click', 'turnPage', -1)} ${page === 0 ? 'disabled' : ''}>上一頁</button>
+      <span>${page + 1} / ${pages}</span>
+      <button class="btn" ${on('click', 'turnPage', 1)} ${page === pages - 1 ? 'disabled' : ''}>下一頁</button>
+    </div>`;
+}
+
+function search(text) {
+  query = text.trim().toLowerCase();
+  page = 0;
+  listMembers();
+}
+
+function turnPage(step) {
+  page += step;
+  listMembers();
+}
+
+function clearFilter() {
+  filter = -1;
+  query = '';
+  page = 0;
+}
+
+// 從其他頁進入時換頁並回到頂端，頁內篩選則保留捲動位置。
+function viewGroup(i) {
+  clearFilter();
+  filter = i;
+  if (tab === 1) render();
+  else go(1);
+}
+
+function purchase() {
+  const m = members[0];
+  if (m.wallet.history.at(-1)?.quick) undoLoyalty(m);
+  else placeOrder(m, {channel: 'store', amount: 3000, quick: true, product: 0});
+  render();
+  toast(`M0001 目前為${g[group(m)].n}，${tiers[tierIndex(m)].name}`);
+}

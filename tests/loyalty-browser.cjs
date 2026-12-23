@@ -1,6 +1,6 @@
 // 選用的會員中心離線驗收，先執行 npm run build。
 const {chromium} = require('playwright');
-const fs = require('node:fs');
+const {pathToFileURL} = require('node:url');
 const assert = require('node:assert/strict');
 
 (async () => {
@@ -35,7 +35,7 @@ const assert = require('node:assert/strict');
       await p.click('#submitOrder');
       await click('確認結帳');
     }
-    await p.setContent(fs.readFileSync(process.argv[2] || 'dist/index.html', 'utf8'));
+    await p.goto(pathToFileURL(process.argv[2] || 'dist/index.html').href);
     await nav('會員中心');
     await checkWallet(100, '新星會員', 0);
     await switchMember('M0002');
@@ -84,7 +84,7 @@ const assert = require('node:assert/strict');
       const [, level, total] = await wallet();
       assert.equal(level, tier);
       assert.equal(total, 'NT$' + spend);
-      assert.match(await p.innerText('.wallet .call'), segment);
+      assert.match(await p.innerText('#walletFacts'), segment);
     };
     const settle = async () => {
       await click('模擬年度結算');
@@ -98,6 +98,10 @@ const assert = require('node:assert/strict');
     await checkRenewal('金卡會員', 10000, /近期購買客/);
     await settle();
     await checkRenewal('金卡會員', 0, /近期購買客/);
+    for (const [alias, id] of [['#member', 'M0001'], ['#renewal', 'M0002'], ['#m0500', 'M0500']]) {
+      await p.evaluate(h => { location.hash = h; }, alias);
+      await p.waitForFunction(id => document.getElementById('walletMember')?.value === id, id);
+    }
     await nav('預算分配');
     const matrix = p.locator('section').filter({hasText:'會員等級 × 行為客群'});
     const totals = await matrix.locator('tbody tr td:last-child').allTextContents();

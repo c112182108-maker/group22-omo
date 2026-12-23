@@ -13,7 +13,7 @@ function model() {
     seed();
     resetLoyalty();
     ({members, group, tiers, qualifiedTier, tierIndex, closeMemberYear, rewards,
-      redeemReward, quoteOrder, placeOrder, undoLoyalty})
+      redeemReward, quoteOrder, placeOrder, undoLoyalty, products, advice, g})
   `, ctx);
 }
 
@@ -26,10 +26,32 @@ test('期初點數依跨通路訂單估算，四個等級均有會員且重設�
   for (const m of members) {
     assert.equal(m.wallet.year, 1);
     assert.equal(m.wallet.carriedTier, m.id === 'M0002' ? 2 : 0);
-    assert.equal(m.wallet.spend, m.id === 'M0002' ? 8000 : m.web * 2500 + m.store * 8000);
+    assert.equal(m.wallet.spend, m.id === 'M0002' ? 8000
+      : (m.web * 1200 + m.store * 2400) * (Number(m.id.slice(1)) % 10 === 0 ? 3 : 1));
     assert.equal(m.wallet.points, 100 + Math.floor(m.wallet.spend / 100));
   }
   assert.equal(JSON.stringify(members), JSON.stringify(model().members));
+});
+
+test('期初會員等級由低到高遞減', () => {
+  const {members, tiers, tierIndex} = model();
+  const n = tiers.map((_, i) => members.filter(m => tierIndex(m) === i).length);
+  assert.deepEqual([...n], [465, 434, 97, 4]);
+});
+
+test('購後建議依最近一筆消費的品項，兌券與結算不影響，復原後恢復', () => {
+  const {members: [m], products, advice, group, g, placeOrder, redeemReward, closeMemberYear, undoLoyalty} = model();
+  const before = JSON.stringify(m);
+  assert.equal(advice(m), g[group(m)].act);
+  placeOrder(m, {channel: 'store', amount: 3000, product: 1});
+  redeemReward(m, 0);
+  closeMemberYear(m);
+  assert.equal(advice(m), products[1].next);
+  placeOrder(m, {channel: 'web', amount: 100, product: 2});
+  assert.equal(advice(m), products[2].next);
+  assert.throws(() => placeOrder(m, {channel: 'web', amount: 100, product: 9}));
+  for (let i = 0; i < 4; i++) undoLoyalty(m);
+  assert.equal(JSON.stringify(m), before);
 });
 
 test('M0002 未續足金卡降為銀卡，既有券與點數保留，分群和購買紀錄不變', () => {

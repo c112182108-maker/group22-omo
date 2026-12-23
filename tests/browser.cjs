@@ -15,7 +15,7 @@ const assert=require('node:assert/strict');
       await click('重設示範');
       await click('確認重設');
     };
-    await p.setContent(fs.readFileSync(process.argv[2]||'dist/index.html','utf8'));
+    await p.goto(require('node:url').pathToFileURL(process.argv[2]||'dist/index.html').href);
 
     const initial=[100000,0,[215,194,327,52,212],35000,8259];
     assert.deepEqual(await state(),initial);
@@ -65,9 +65,46 @@ const assert=require('node:assert/strict');
       await click('套用並重算');
     }
     await click('方案比較');
-    assert.match(await p.innerText('.panel.pair'),/暫緩投放/);
+    assert.match(await p.innerText('.none'),/暫緩投放/);
     await reset();
     assert.deepEqual(await state(),initial);
+
+    // 明細進會員卡再返回，保留篩選與頁數。上一頁不離開網站。
+    await click('顧客分群');
+    await p.selectOption('#groupFilter','2');
+    await click('下一頁');
+    await p.locator('#records .link').first().click();
+    const opened=await p.evaluate(()=>[location.hash.slice(1),members[walletIndex].id]);
+    assert.equal(opened[0],opened[1]);
+    await p.goBack();
+    assert.deepEqual(await p.evaluate(()=>[tab,filter,page]),[1,2,1]);
+    await click('預算分配');
+    assert.equal(await p.locator('nav [aria-current]').innerText(),'預算分配');
+
+    // 切換客群保留未套用的假設，關閉則不套用。
+    await click('調整假設');
+    await p.fill('#lift','25');
+    await p.selectOption('#editGroup','1');
+    await p.fill('#lift','');
+    await p.selectOption('#editGroup','2');
+    assert.equal(await p.inputValue('#editGroup'),'1');
+    await p.fill('#lift','16');
+    await p.selectOption('#editGroup','0');
+    assert.equal(await p.inputValue('#lift'),'25');
+    await click('關閉');
+    assert.deepEqual(await p.evaluate(()=>[g[0].lift,g[1].lift]),[19,14]);
+    await click('調整假設');
+    await p.fill('#lift','25');
+    await p.selectOption('#editGroup','1');
+    await p.fill('#lift','16');
+    await click('套用並重算');
+    assert.deepEqual(await p.evaluate(()=>[g[0].lift,g[1].lift]),[25,16]);
+    await reset();
+    assert.match(await p.innerText('#figures'),/預估虧損/);
+    await click('預估虧損，查看建議預算');
+    await click('套用建議預算');
+    assert.doesNotMatch(await p.innerText('#figures'),/預估虧損/);
+    assert.equal(await p.locator('details[open]').count(),0);
 
     for(const width of [320,360,375,390,561,768,781,1024,1280]){
       await p.setViewportSize({width,height:850});
@@ -75,7 +112,7 @@ const assert=require('node:assert/strict');
       assert.deepEqual(bad,[],String(width));
     }
     assert.deepEqual(errors,[]);
-    console.log('PASS: slider, paging, search, clear, purchase, suggestion, CSV totals, restore, zero net, reset, 9 widths × 5 tabs');
+    console.log('PASS: slider, paging, search, clear, purchase, suggestion, CSV totals, restore, zero net, reset, back navigation, drafts, 9 widths × 5 tabs');
   } finally {
     await browser.close();
   }

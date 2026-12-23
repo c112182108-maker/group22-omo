@@ -12,19 +12,29 @@ const rewards = [
   {name: '350 元折價券', cost: 200, discount: 350, min: 2500, tier: 3}
 ];
 
+// 品項只影響個別會員的後續建議，不影響分群、點數與預算。
+const products = [
+  {name: '跑鞋', next: '停止跑鞋促銷，改推保養與配件'},
+  {name: '運動服飾', next: '停止同款服飾促銷，改推搭配商品'},
+  {name: '運動配件', next: '停止同款配件促銷，改推選品指南'}
+];
+
+// 期初歷史消費的假設單價。每 10 位會員有 1 位偏好高單價商品，每筆以 3 倍計。
+const pastSpend = {web: 1200, store: 2400, premiumEvery: 10, premiumRate: 3};
+
 let nextCouponNumber = 1;
 function resetLoyalty() {
   nextCouponNumber = 1;
-  for (const m of members) {
-    // 期初模擬值：按通路估計歷史消費，註冊送 100 點，歷史每滿 100 元加 1 點。
-    // M0002 是續會示範，上期金卡，本期網購一筆 8,000 元。
+  members.forEach((m, i) => {
+    // 註冊送 100 點，歷史消費每滿 100 元加 1 點。M0002 是續會示範，上期金卡，本期網購一筆 8,000 元。
     const renewalDemo = m.id === 'M0002';
-    const spend = renewalDemo ? 8000 : m.web * 2500 + m.store * 8000;
+    const spend = renewalDemo ? 8000 : (m.web * pastSpend.web + m.store * pastSpend.store)
+      * ((i + 1) % pastSpend.premiumEvery === 0 ? pastSpend.premiumRate : 1);
     m.wallet = {
       year: 1, carriedTier: renewalDemo ? 2 : 0, spend,
       points: 100 + Math.floor(spend / 100), coupons: [], history: []
     };
-  }
+  });
 }
 
 function memberWallet(m) {
@@ -106,7 +116,8 @@ function quoteOrder(m, options) {
 
 function placeOrder(m, options) {
   const quote = quoteOrder(m, options);
-  const {channel, amount, couponId = '', points = 0, quick = false} = options;
+  const {channel, amount, couponId = '', points = 0, quick = false, product} = options;
+  if (product !== undefined && !products[product]) throw new Error('請選擇有效的品項。');
   const w = m.wallet;
   let detail = points ? '折抵 ' + points + ' 點' : '未折抵';
   if (couponId) {
@@ -116,8 +127,8 @@ function placeOrder(m, options) {
   }
   const delta = quote.earned - points;
   w.history.push({
-    kind: 'order', channel, label: (channel === 'web' ? '網購' : '門市') + '消費・' + detail,
-    ...quote, delta, amount, couponId, points, quick,
+    kind: 'order', channel, label: (channel === 'web' ? '網購' : '門市') + '消費・' + (products[product] ? products[product].name + '・' : '') + detail,
+    ...quote, delta, amount, couponId, points, quick, product,
     previousDays: m.days, previousCart: m.cart
   });
   m[channel]++;
@@ -148,4 +159,11 @@ function undoLoyalty(m) {
     m.cart = entry.previousCart;
   }
   return entry;
+}
+
+// 最近一筆消費若有品項，改用購後建議，避免再推同款商品。
+function advice(m) {
+  const order = memberWallet(m).history.findLast(e => e.kind === 'order');
+  const product = order && products[order.product];
+  return product ? product.next : g[group(m)].act;
 }

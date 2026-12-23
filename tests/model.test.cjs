@@ -73,3 +73,13 @@ test('離線入口所有本機資源都存在，腳本合併後無名稱衝突',
   files.forEach(f=>assert(read(f).length>0));
   new vm.Script(files.filter(f=>f.endsWith('.js')).map(read).join('\n'));
 });
+test('畫面標記的互動都有對應處理，且不使用行內事件', () => {
+  const html = read('index.html');
+  const files = [...html.matchAll(/src="(src\/[^"]+)"/g)].map(m => m[1]);
+  const code = files.map(read).join('\n');
+  const table = read('src/start.js').match(/const actions = \{([\s\S]*?)\n\};/)[1];
+  const used = [...code.matchAll(/on\('(?:click|input|change|submit)', '(\w+)'/g), ...html.matchAll(/data-click="(\w+)"/g)].map(m => m[1]);
+  assert(used.length > 15);
+  used.forEach(name => assert.match(table, new RegExp('\\b' + name + '\\b'), name));
+  assert.doesNotMatch(code + html, /\son(?:click|input|change|submit)=/);
+});
