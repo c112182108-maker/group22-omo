@@ -16,4 +16,4 @@ function head(name,sub,actions=''){return '<div class="heading pair"><div><div c
 const exportBtn='<button class="btn primary" onclick="download()">'+ic('download')+'匯出 CSV</button>';
 
 function render(){$('tabs').innerHTML=titles.map((t,i)=>'<button class="'+(tab===i?'on':'')+'" onclick="go('+i+')">'+t+'</button>').join('');
-$('main').innerHTML=[home,customers,compare,principles][tab]();if(tab===0)update();if(tab===1)list()}
+$('main').innerHTML=[home,customers,compare,principles][tab]();if(tab===0)update();if(tab===1)renderMemberList()}

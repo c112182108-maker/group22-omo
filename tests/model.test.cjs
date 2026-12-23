@@ -48,6 +48,24 @@ test('建議預算依試算金額計算，無收益時不投放', () => {
   assert.equal(suggest().amount,0);
   assert.throws(()=>allocate(0,200200));
 });
+test('邊際毛利同為 203 元時，最後一人依客群順序分配', () => {
+  const {g, allocate} = model();
+  Object.assign(g[0], {lift:10, profit:2030});
+  Object.assign(g[1], {lift:14, profit:1450});
+  Object.assign(g[3], {lift:40, profit:1450});
+  assert.deepEqual([...allocate(0, 10000).n], [1,0,0,49,0]);
+});
+test('一萬元方案恰好損益兩平時，建議不投放', () => {
+  const {g, allocate, suggest} = model();
+  g.forEach(z => z.lift = 0);
+  Object.assign(g[0], {lift:4, profit:2599});
+  Object.assign(g[3], {lift:9, profit:3315});
+  // 高意願客 1 人貢獻 103.96 元，近期購買客 49 人合計 9,896.04 元。
+  assert.equal(suggest().amount, 0);
+  assert.equal(allocate(0, 10000).net, 0);
+  g[0].profit++;
+  assert.equal(suggest().amount, 10000); // 多 0.04 元仍有正收益
+});
 test('離線入口所有本機資源都存在，腳本合併後無名稱衝突', () => {
   const html = read('index.html');
   const files = [...html.matchAll(/(?:src|href)="(src\/[^"]+)"/g)].map(m=>m[1]);

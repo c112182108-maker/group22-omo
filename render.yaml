@@ -1,0 +1,16 @@
+# 獨立驗收站，保留 main 的原有靜態站。發佈由 Render 手動觸發。
+projects:
+  - name: group22-omo
+    environments:
+      - name: review
+        services:
+          - type: web
+            name: group22-omo-review
+            runtime: static
+            branch: codex/omo-review
+            autoDeployTrigger: 'off'
+            buildCommand: npm test && npm run build
+            staticPublishPath: ./dist
+            envVars:
+              - key: SKIP_INSTALL_DEPS
+                value: 'true'
